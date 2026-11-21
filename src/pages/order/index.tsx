@@ -11,6 +11,7 @@ import {
 	selectDebt,
 	resetOrder,
 	addProductToOrder,
+	incrementProductCount,
 } from '@/store/order-slice'
 import emptyImage from '@/assets/images/empty-box.png'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -166,6 +167,20 @@ export default function OrderProducts() {
 		dispatch(addProductToOrder(product))
 	}
 
+	// Skaner: mahsulot savatda bo'lsa miqdorini oshiramiz, bo'lmasa qo'shamiz
+	const handleBarcodeScan = (product: product) => {
+		const existing = items.find(i => i.product_id === Number(product.id))
+		if (!existing) {
+			dispatch(addProductToOrder(product))
+			return
+		}
+		if (product.quantity && existing.count >= product.quantity) {
+			toast.error(`"${product.name}" dan omborda faqat ${product.quantity} ta bor`)
+			return
+		}
+		dispatch(incrementProductCount(existing.product_id))
+	}
+
 	// const allPaymentsValid =
 	// 	payments.length > 0 && payments.every(p => p.payment_type_id)
 
@@ -201,8 +216,8 @@ export default function OrderProducts() {
 				<div className='order-products w-[65%]'>
 					<div className='w-full flex flex-col items-start mb-4'>
 						<SearchSelect
-							key={items.length}
 							onSelect={handleAddProduct}
+							onBarcodeScan={handleBarcodeScan}
 							disabledProductIds={disabledProductIds}
 						/>
 					</div>

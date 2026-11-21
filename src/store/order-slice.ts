@@ -72,6 +72,18 @@ const orderSlice = createSlice({
             }
         },
 
+        // Skaner bir xil mahsulotni qayta o'qisa yangi qator emas, miqdor oshadi (stokdan oshmaydi)
+        incrementProductCount: (state, action: PayloadAction<number>) => {
+            const item = state.items.find((i) => i.product_id === action.payload);
+            if (!item) return;
+
+            const stock = item.product?.quantity;
+            if (stock && item.count >= stock) return;
+
+            item.count += 1;
+            recalculateTotals(state);
+        },
+
         removeOrderItem: (state, action: PayloadAction<string>) => {
             state.items = state.items.filter((item) => item.id !== action.payload);
             recalculateTotals(state);
@@ -149,7 +161,8 @@ function recalculateTotals(state: OrderState) {
 }
 
 export const {
-    addProductToOrder, 
+    addProductToOrder,
+    incrementProductCount,
     removeOrderItem,
     updateOrderItem,
     addPayment,
