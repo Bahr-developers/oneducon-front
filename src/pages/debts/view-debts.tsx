@@ -21,7 +21,7 @@ import {
 	TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
-import { Eye, ShoppingCart } from 'lucide-react'
+import { AlertCircle, Eye, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
 
 const OrderDetailsDialog = ({
@@ -39,7 +39,7 @@ const OrderDetailsDialog = ({
 					<Eye className='h-4 w-4' />
 				</Button>
 			</DialogTrigger>
-			<DialogContent className='max-w-4xl max-h-[90vh]'>
+			<DialogContent w='sm:max-w-4xl' className='max-h-[90vh] overflow-y-auto'>
 				<DialogHeader>
 					<DialogTitle className='flex items-center gap-2'>
 						<ShoppingCart className='h-5 w-5' />
@@ -56,6 +56,26 @@ const OrderDetailsDialog = ({
 					</CardHeader>
 					<CardContent>
 						{formatCurrency(debt?.order?.total_price || 0)}
+					</CardContent>
+				</Card>
+
+				<Card>
+					<CardHeader>
+						<CardTitle className='flex items-center gap-2'>
+							<AlertCircle className='h-5 w-5 text-yellow-500' />
+							Eslatma
+						</CardTitle>
+					</CardHeader>
+					<CardContent>
+						{debt?.reminder ? (
+							<p className='max-h-60 overflow-y-auto text-sm leading-6 whitespace-pre-wrap break-words'>
+								{debt.reminder}
+							</p>
+						) : (
+							<p className='text-sm italic text-muted-foreground'>
+								Eslatma yo'q
+							</p>
+						)}
 					</CardContent>
 				</Card>
 

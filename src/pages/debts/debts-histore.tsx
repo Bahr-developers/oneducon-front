@@ -33,6 +33,7 @@ import {
 	TableRow,
 } from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 import OrderDetailsDialog from './view-debts'
 import toast from 'react-hot-toast'
@@ -202,7 +203,7 @@ const DebtsPage = () => {
 								<TableBody>
 									{filteredDebts?.length === 0 ? (
 										<TableRow>
-											<TableCell colSpan={7} className='text-center py-8'>
+											<TableCell colSpan={8} className='text-center py-8'>
 												<Package className='h-12 w-12 text-gray-400 mx-auto mb-4' />
 												<h3 className='text-lg font-semibold text-gray-900'>
 													Qarzlar topilmadi
@@ -237,9 +238,10 @@ const DebtsPage = () => {
 												<TableCell className='text-[#7000ff]'>
 													{formatCurrency(debt?.remaining_amount || 0)}
 												</TableCell>
-												<TableCell>
+												<TableCell className='min-w-[200px] max-w-[300px] whitespace-normal'>
 													{editingDebt === debt?.id ? (
 														<Textarea
+															className='min-h-20 resize-y'
 															value={
 																editedDebts[debt?.id]?.reminder ??
 																debt?.reminder ??
@@ -253,24 +255,27 @@ const DebtsPage = () => {
 																)
 															}
 														/>
-													) : (
-														<div>
-															{debt?.reminder ? (
-																<div className='flex items-start gap-2 max-w-32 '>
-																	<AlertCircle className='h-4 w-4 text-yellow-500 mt-0.5' />
-																	<span
-																		className='text-sm line-clamp-2 w-full'
-																		title={debt?.reminder}
-																	>
+													) : debt?.reminder ? (
+														<Tooltip>
+															<TooltipTrigger asChild>
+																<div className='flex items-start gap-2 cursor-default'>
+																	<AlertCircle className='h-4 w-4 shrink-0 text-yellow-500 mt-0.5' />
+																	<p className='text-sm leading-5 line-clamp-2 whitespace-pre-line break-words'>
 																		{debt?.reminder}
-																	</span>
+																	</p>
 																</div>
-															) : (
-																<span className='text-gray-400 text-sm italic'>
-																	Eslatma yo'q...
-																</span>
-															)}
-														</div>
+															</TooltipTrigger>
+															<TooltipContent
+																side='bottom'
+																className='max-w-sm whitespace-pre-line break-words text-sm leading-5'
+															>
+																{debt?.reminder}
+															</TooltipContent>
+														</Tooltip>
+													) : (
+														<span className='text-gray-400 text-sm italic'>
+															Eslatma yo'q...
+														</span>
 													)}
 												</TableCell>
 												<TableCell>{getStatusBadge(debt?.status)}</TableCell>
