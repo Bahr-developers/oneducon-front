@@ -40,6 +40,7 @@ import {
 import { setPostsPerPage } from '@/store/paginationSlice.ts'
 import { Link } from 'react-router-dom'
 import BarcodePrintDialog from './barcode-print-dialog'
+import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
 
 const Productstable = () => {
 	const { updateURL, getParam, searchParams } = useQueryParams()
@@ -253,6 +254,7 @@ const Productstable = () => {
 									/>
 								</TableHead>
 								<TableHead className='w-[60px] font-semibold'>№</TableHead>
+								<TableHead className='w-[64px] font-semibold'>Rasm</TableHead>
 								<TableHead className='font-semibold'>Nomi</TableHead>
 								<TableHead className='font-semibold'>
 									Ulgurji narxi (uzs)
@@ -291,6 +293,9 @@ const Productstable = () => {
 
 										<TableCell className='font-medium text-muted-foreground'>
 											#{index + 1}
+										</TableCell>
+										<TableCell>
+											<ProductThumbnail image={el?.image} name={el?.name} />
 										</TableCell>
 										<TableCell className='font-medium'>{el?.name}</TableCell>
 										<TableCell className='text-muted-foreground'>
@@ -337,7 +342,7 @@ const Productstable = () => {
 							<TableBody>
 								<TableRow>
 									<TableCell
-										colSpan={10}
+										colSpan={11}
 										className='h-24 text-center text-muted-foreground'
 									>
 										{isError ? 'Mahsulotlarni yuklab bo‘lmadi' : 'Mahsulotlar topilmadi'}

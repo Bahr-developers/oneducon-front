@@ -14,6 +14,7 @@ import ProductsTableSkeleton from '../pruducts/product-skeleton'
 import { product } from '@/@types'
 import EditProsucts from '../pruducts/edit-products'
 import ProductView from '../pruducts/product-view'
+import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
 import { useDispatch, useSelector } from 'react-redux'
 import type { RootState } from '@/store'
 import { setPostsPerPage } from '@/store/paginationSlice.ts'
@@ -53,6 +54,7 @@ const LowProductTable = () => {
 				<TableHeader className='bg-muted/50'>
 					<TableRow className='bg-muted/50 hover:bg-muted/50 border-b'>
 						<TableHead className='w-[60px] font-semibold'>№</TableHead>
+						<TableHead className='w-[64px] font-semibold'>Rasm</TableHead>
 						<TableHead className='font-semibold'>Nomi</TableHead>
 						<TableHead className='font-semibold'>Tan narxi (uzs)</TableHead>
 						<TableHead className='font-semibold'>Sotuv narxi (uzs)</TableHead>
@@ -73,6 +75,9 @@ const LowProductTable = () => {
 							>
 								<TableCell className='font-medium text-muted-foreground'>
 									#{index + 1}
+								</TableCell>
+								<TableCell>
+									<ProductThumbnail image={el.image} name={el.name} />
 								</TableCell>
 								<TableCell className='font-medium'>{el.name}</TableCell>
 								<TableCell className='text-muted-foreground'>
@@ -113,7 +118,7 @@ const LowProductTable = () => {
 					<TableBody>
 						<TableRow>
 							<TableCell
-								colSpan={7}
+								colSpan={9}
 								className='h-24 text-center text-muted-foreground'
 							>
 								Mahsulotlar topilmadi

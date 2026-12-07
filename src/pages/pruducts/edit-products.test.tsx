@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import EditProduct from './edit-products'
+import { uploadUtils } from '@/utils/upload'
 
 vi.mock('@/utils/products', () => ({
 	productUtils: { patchProduct: vi.fn() },
@@ -13,6 +14,9 @@ vi.mock('@/utils/categories', () => ({
 }))
 vi.mock('@/utils/units', () => ({
 	unitUtils: { getUnit: async () => ({ data: [] }) },
+}))
+vi.mock('@/utils/upload', () => ({
+	uploadUtils: { uploadImage: vi.fn(), deleteImage: vi.fn() },
 }))
 vi.mock('react-hot-toast', () => ({
 	default: { success: vi.fn(), error: vi.fn() },
@@ -131,5 +135,55 @@ describe('Product stock edits', () => {
 			quantity: 0,
 			expected_quantity: 15,
 		}))
+	})
+})
+
+describe('Product image edits', () => {
+	const uploadImage = vi.mocked(uploadUtils.uploadImage)
+	const deleteImage = vi.mocked(uploadUtils.deleteImage)
+	const withImage = { ...item, image_id: 'old', image: { url: '/uploads/images/1/a.webp', thumbnail_url: '/uploads/images/1/a_thumb.webp' } }
+
+	function chooseFile() {
+		const file = new File(['x'], 'rasm.png', { type: 'image/png' })
+		fireEvent.change(screen.getByLabelText('Mahsulot rasmini tanlash'), { target: { files: [file] } })
+	}
+
+	it('uploads the chosen image and saves its id as image_id', async () => {
+		URL.createObjectURL = vi.fn(() => 'blob:preview')
+		URL.revokeObjectURL = vi.fn()
+		uploadImage.mockResolvedValueOnce({ data: { success: true, data: { id: 'new-id', url: '/uploads/images/1/b.webp', thumbnail_url: '/uploads/images/1/b_thumb.webp', expires_at: '' } } } as never)
+		patchProduct.mockResolvedValueOnce({ message: 'yangilandi' })
+		openEditor()
+		chooseFile()
+
+		expect(await screen.findByText('Rasm yuklandi')).toBeVisible()
+		expect(uploadImage.mock.calls[0][0].data.image.name).toBe('rasm.png')
+		fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }))
+		await waitFor(() => expect(patchProduct).toHaveBeenCalledWith({ id: item.id, image_id: 'new-id' }))
+		expect(deleteImage).not.toHaveBeenCalled()
+	})
+
+	it('deletes an unsaved upload when the editor is cancelled', async () => {
+		URL.createObjectURL = vi.fn(() => 'blob:preview')
+		URL.revokeObjectURL = vi.fn()
+		uploadImage.mockResolvedValueOnce({ data: { success: true, data: { id: 'temp-id', url: '/u.webp', thumbnail_url: '/u_t.webp', expires_at: '' } } } as never)
+		deleteImage.mockResolvedValueOnce({} as never)
+		openEditor()
+		chooseFile()
+		await screen.findByText('Rasm yuklandi')
+
+		fireEvent.click(screen.getByRole('button', { name: 'Bekor qilish' }))
+		expect(deleteImage).toHaveBeenCalledWith({ id: 'temp-id' })
+		expect(patchProduct).not.toHaveBeenCalled()
+	})
+
+	it('detaches the saved image without deleting the file', async () => {
+		patchProduct.mockResolvedValueOnce({ message: 'yangilandi' })
+		openEditor(withImage)
+		fireEvent.click(screen.getByRole('button', { name: 'Rasmni olib tashlash' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }))
+
+		await waitFor(() => expect(patchProduct).toHaveBeenCalledWith({ id: item.id, image_id: null }))
+		expect(deleteImage).not.toHaveBeenCalled()
 	})
 })

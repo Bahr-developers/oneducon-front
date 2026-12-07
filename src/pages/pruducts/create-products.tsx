@@ -18,6 +18,8 @@ import { categoryUtils } from '@/utils/categories'
 import { unitUtils } from '@/utils/units'
 import toast from 'react-hot-toast'
 import { ProductBarcodeField } from './product-barcode-field'
+import { ProductImageField } from '@/components/product-image/product-image-field'
+import { useProductImage } from '@/components/product-image/use-product-image'
 
 interface ProductFormData {
 	name: string | ''
@@ -42,6 +44,7 @@ const ProductCreate = () => {
 	const inputRefs = useRef<(HTMLInputElement | HTMLButtonElement | null)[]>([])
 	const [wholesalePriceUZS, setWholesalePriceUZS] = useState(0)
 	const [barcode, setBarcode] = useState('')
+	const image = useProductImage()
 	// Validate form - all required fields filled
 	const queryClient = useQueryClient()
 	const isFormValid = useMemo(() => {
@@ -184,17 +187,19 @@ const ProductCreate = () => {
 		onSuccess: () => {
 			toast.success('Mahsulot muvaffaqiyatli yaratildi')
 			setIsSubmitting(false)
+			image.commit()
 			queryClient.invalidateQueries({ queryKey: ['get_all_products'] })
 			handleReset()
 		},
 		onError: err => {
 			console.log(err)
+			setIsSubmitting(false)
 			toast.error('Something went wrong!')
 		},
 	})
 
 	const onHandleSubmit = () => {
-		if (!isFormValid) return
+		if (!isFormValid || image.isUploading) return
 
 		setIsSubmitting(true)
 
@@ -214,6 +219,7 @@ const ProductCreate = () => {
 			wholesale_price: wholesalePriceUZS
 				? wholesalePriceUZS
 				: data.tan_narx_uzb!,
+			image_id: image.imageId,
 		}
 
 		createProduct.mutate(productData)
@@ -222,6 +228,7 @@ const ProductCreate = () => {
 	const handleReset = () => {
 		setData({})
 		setBarcode('')
+		image.reset()
 		setOpen(false)
 	}
 
@@ -254,6 +261,11 @@ const ProductCreate = () => {
 
 					<div className='space-y-6'>
 						<div className='grid grid-cols-1 md:grid-cols-2 gap-4 w-full '>
+							<ProductImageField
+								image={image}
+								name={data.name}
+								className='md:col-span-2'
+							/>
 							<div className='relative w-full flex flex-col space-y-2'>
 								<span className='text-sm font-medium'>
 									Masulot nomi <span className='text-red-500'>*</span>
@@ -568,7 +580,7 @@ const ProductCreate = () => {
 									inputRefs.current[10] = el
 								}}
 								onClick={onHandleSubmit}
-								disabled={!isFormValid || isSubmitting}
+								disabled={!isFormValid || isSubmitting || image.isUploading}
 								size='lg'
 								className='flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white'
 							>

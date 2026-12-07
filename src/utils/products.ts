@@ -16,6 +16,7 @@ interface productData {
     store_id?: number
     barcode: string,
     wholesale_price: number| null
+    image_id: string | null
 }
 
 type ProductPatch = Partial<Omit<productData, 'id' | 'store_id'>> & {

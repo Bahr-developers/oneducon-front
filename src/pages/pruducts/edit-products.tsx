@@ -26,6 +26,8 @@ import { productUtils } from '@/utils/products'
 import { AxiosError } from 'axios'
 import NumberInput from '@/components/_components/number-input'
 import { ProductBarcodeField } from './product-barcode-field'
+import { ProductImageField } from '@/components/product-image/product-image-field'
+import { useProductImage } from '@/components/product-image/use-product-image'
 
 interface EditProductProps {
 	product: product
@@ -72,6 +74,7 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps) 
 	const [initialData, setInitialData] = useState(() => getFormData(product))
 	const [data, setData] = useState(initialData)
 	const [currentStock, setCurrentStock] = useState<number | null>(null)
+	const image = useProductImage(product)
 
 	const queryClient = useQueryClient()
 
@@ -89,6 +92,7 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps) 
 		mutationFn: productUtils.patchProduct,
 		onSuccess: (data, changes) => {
 			toast.success(data?.message)
+			image.commit()
 			onSaved?.({ id: changes.id, name: changes.name, barcode: changes.barcode })
 			queryClient.invalidateQueries({ queryKey: ['get_all_products'] })
 			queryClient.invalidateQueries({ queryKey: ['product-details', product.id] })
@@ -117,18 +121,20 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps) 
 	})
 
 	const handleOpenChange = (nextOpen: boolean) => {
-		if (editProduct.isPending) return
+		if (editProduct.isPending || image.isUploading) return
 		if (nextOpen) {
 			const initial = getFormData(product)
 			setInitialData(initial)
 			setData(initial)
 			setCurrentStock(null)
 		}
+		// Ochilganda ham, saqlamasdan yopilganda ham: saqlanmagan yuklamani tozalab, mahsulot rasmiga qaytamiz
+		image.reset(product)
 		setOpen(nextOpen)
 	}
 
 	const handleSubmit = () => {
-		if (editProduct.isPending || currentStock !== null) return
+		if (editProduct.isPending || image.isUploading || currentStock !== null) return
 
 		const previous = getPatchValues(initialData)
 		const next = getPatchValues(data)
@@ -141,9 +147,10 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps) 
 			return
 		}
 
-		const changes = Object.fromEntries(
+		const changes: Record<string, string | number | null> = Object.fromEntries(
 			Object.entries(next).filter(([key, value]) => !Object.is(value, previous[key as keyof typeof previous])),
 		)
+		if (image.changed) changes.image_id = image.imageId
 		if (Object.keys(changes).length === 0) {
 			setOpen(false)
 			return
@@ -219,11 +226,12 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps) 
 				</Button>
 			</DialogTrigger>
 
-			<DialogContent w='md:w-[900px]'>
+			<DialogContent w='md:w-[900px]' className='max-h-[92vh] overflow-y-auto'>
 				<DialogHeader>
 					<DialogTitle>Mahsulotni tahrirlash</DialogTitle>
 					<DialogDescription className='sr-only'>Mahsulot ma’lumotlarini o‘zgartiring va saqlang.</DialogDescription>
 					<div className='grid grid-cols-2 gap-4'>
+						<ProductImageField image={image} name={data.name} className='col-span-2 text-left' />
 						<label className='flex flex-col space-y-1'>
 							<span>Nomi</span>
 							<Input
@@ -379,8 +387,8 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps) 
 						</div>
 					)}
 					<div className='flex justify-end gap-3 mt-3'>
-						<Button onClick={handleSubmit} disabled={editProduct.isPending || currentStock !== null}>Saqlash</Button>
-						<Button onClick={() => handleOpenChange(false)} disabled={editProduct.isPending}>Bekor qilish</Button>
+						<Button onClick={handleSubmit} disabled={editProduct.isPending || image.isUploading || currentStock !== null}>Saqlash</Button>
+						<Button onClick={() => handleOpenChange(false)} disabled={editProduct.isPending || image.isUploading}>Bekor qilish</Button>
 					</div>
 				</DialogHeader>
 			</DialogContent>

@@ -38,6 +38,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import EditProduct from './edit-products'
 import { useAppDispatch } from '@/store/hooks'
 import { deselectProducts, updateSelectedLabels } from '@/store/product-selection-slice'
+import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
 
 function positiveInteger(value: string, fallback: number) {
 	const parsed = Number(value)
@@ -132,6 +133,8 @@ export default function ProductDetailsPage() {
 					<ArrowLeft className='size-4' /> Mahsulotlarga qaytish
 				</Link>
 				<div className='flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between'>
+					<div className='flex min-w-0 items-start gap-4'>
+					<ProductThumbnail image={product.image} name={product.name} size='size-20 sm:size-24' className='rounded-xl' />
 					<div className='min-w-0'>
 						<div className='mb-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
 							<span className='font-medium text-[#536BE8]'>Mahsulot kartasi</span>
@@ -140,6 +143,7 @@ export default function ProductDetailsPage() {
 						</div>
 						<h1 className='break-words text-2xl font-medium tracking-[-0.02em] sm:text-3xl'>{product.name}</h1>
 						<p className='mt-2 flex items-center gap-2 text-sm text-muted-foreground'><Barcode className='size-4' /> {product.barcode || 'Shtrix-kod belgilanmagan'}</p>
+					</div>
 					</div>
 					<div className='flex flex-wrap gap-2'>
 						<EditProduct
