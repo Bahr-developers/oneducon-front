@@ -24,6 +24,14 @@ export interface product {
     created_at: string
     barcode?:string
     wholesale_price: number | null
+    image_id?: string | null
+    image?: productImage | null
+}
+
+export interface productImage {
+    id?: string
+    url: string
+    thumbnail_url?: string | null
 }
 
 export interface user {

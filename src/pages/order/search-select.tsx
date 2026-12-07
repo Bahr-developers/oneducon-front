@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import toast from 'react-hot-toast'
 import { useDebounce } from '@/hooks/useDebounce'
+import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
 
 interface SearchSelectProps {
 	onSelect: (product: product) => void
@@ -192,6 +193,7 @@ export default function SearchSelect({
 											: 'cursor-pointer hover:shadow-md'
 									}`}
 								>
+									<ProductThumbnail image={product.image} name={product.name} size='size-12' interactive={false} />
 									<div className='flex-1 min-w-0'>
 										<span
 											className={`block font-semibold text-[18px]  truncate`}

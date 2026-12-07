@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { formatPrice } from "./utils";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/constants", () => ({ IMG_BASE_URL: "https://api.test/" }));
+import { formatPrice, getImageUrl } from "./utils";
 
 
 describe("format price", () => {
@@ -21,5 +23,15 @@ describe('date formatting', () => {
             day: 'numeric'
         })
         expect(expectedDate).toBe('1-yanvar, 2024')
+    })
+})
+
+describe('getImageUrl', () => {
+    it('joins the image base url and the server path without double slashes', () => {
+        expect(getImageUrl('/uploads/images/1/a.webp')).toBe('https://api.test/uploads/images/1/a.webp')
+    })
+    it('keeps absolute urls and empty values as they are', () => {
+        expect(getImageUrl('https://cdn.test/a.webp')).toBe('https://cdn.test/a.webp')
+        expect(getImageUrl(null)).toBeNull()
     })
 })

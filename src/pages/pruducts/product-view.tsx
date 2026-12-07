@@ -19,6 +19,7 @@ import {
 	Calendar,
 } from 'lucide-react'
 import { useState } from 'react'
+import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
 
 const ProductView = (product: product) => {
 	const [open, setOpen] = useState(false)
@@ -71,8 +72,9 @@ const ProductView = (product: product) => {
 
 				<div className='space-y-6'>
 					<div className='rounded-lg p-4 border shadow'>
-						<div className='flex items-center justify-between'>
-							<div>
+						<div className='flex items-center justify-between gap-4'>
+							<ProductThumbnail image={product?.image} name={product?.name} size='size-16' />
+							<div className='min-w-0 flex-1'>
 								<h3 className='text-lg font-semibold '>{product?.name}</h3>
 								<p className='text-sm'>ID: {product?.id}</p>
 							</div>
