@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ main ]
 
+# Bir vaqtda ikki deploy serverda node_modules'ni buzmasligi uchun navbatga qo'yamiz
+concurrency:
+  group: ${{ github.event_name == 'push' && 'deploy-production' || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -29,12 +34,17 @@ jobs:
         CI: false
     
     - name: Deploy to server
+      # PR'da faqat build tekshiriladi, serverga faqat main'ga push bo'lganda chiqamiz
+      if: github.event_name == 'push'
       uses: appleboy/ssh-action@master
       with:
         host: ${{ secrets.REMOTE_HOST }}
         username: ${{ secrets.REMOTE_USER }}
         key: ${{ secrets.SSH_PRIVATE_KEY }}
         script: |
+          # Biror buyruq xato bersa deploy to'xtaydi va CI qizil bo'ladi
+          set -e
+
           # Navigate to project directory
           cd /var/www/onedukon/front
           
