@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '@/assets/images/logo.png'
 import toast from 'react-hot-toast'
 import { useMutation } from '@tanstack/react-query'
@@ -7,7 +7,9 @@ import { useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import axios from 'axios'
 import {BlockedStoreModal} from "@/components/_components/BlockedStoreModal.tsx";
-import {useDispatch} from "react-redux";
+import {useDispatch, useSelector} from "react-redux";
+import type { RootState } from "@/store";
+import { getRedirectPath } from "@/lib/auth-session";
 import {setAuth} from "@/store/auth-slice.ts";
 
 const Login = () => {
@@ -15,6 +17,9 @@ const Login = () => {
 	const [showPassword, setShowPassword] = useState(false)
 	const [isBlockedModalOpen, setIsBlockedModalOpen] = useState(false)
 	const dispatch = useDispatch()
+	const location = useLocation()
+	const requestedPath = (location.state as { from?: string } | null)?.from
+	const { token, role } = useSelector((state: RootState) => state.auth)
 
 	const auth = useMutation({
 		mutationFn: authUtils.authStore,
@@ -30,7 +35,7 @@ const Login = () => {
 
 			toast.success('Muvaffaqiyatli kirildi ✅')
 
-			navigate('/dashboard')
+			navigate(getRedirectPath('STORE', requestedPath), { replace: true })
 		},
 		onError: err => {
 			if (axios.isAxiosError(err)) {
@@ -58,7 +63,7 @@ const Login = () => {
 
 			toast.success('Muvaffaqiyatli kirildi ✅')
 
-			navigate('/users')
+			navigate(getRedirectPath('ADMIN', requestedPath), { replace: true })
 		},
 		onError: () => {
 			toast.error('Login yoki parolda xatolik ❌ ')
@@ -86,6 +91,12 @@ const Login = () => {
 				console.log(err)
 			}
 		}
+	}
+
+	// Already signed in (e.g. the tab was closed and reopened): skip the
+	// login form and reopen the page the user was on.
+	if (token && role) {
+		return <Navigate to={getRedirectPath(role, requestedPath)} replace />
 	}
 
 	return (
