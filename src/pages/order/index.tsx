@@ -208,7 +208,7 @@ export default function OrderProducts() {
 	return (
 		<div>
 			<div className='w-full flex items-start gap-4'>
-				<div className='order-products w-[65%]'>
+				<div className='order-products flex-1 min-w-0'>
 					<div className='w-full flex flex-col items-start mb-4'>
 						<SearchSelect
 							onSelect={handleAddProduct}
@@ -266,7 +266,7 @@ export default function OrderProducts() {
 					</div>
 				</div>
 
-				<div className='flex-1 flex flex-col gap-5 w-[25%] h-[85vh] overflow-y-auto'>
+				<div className='w-[380px] shrink-0 flex flex-col gap-5 h-[85vh] overflow-y-auto'>
 					<div className='p-2 border rounded-lg mb-1'>
 						{!hasDebt && (
 							<div className='flex text-[14px] flex-col space-y-1 items-start mt-2 w-full'>
