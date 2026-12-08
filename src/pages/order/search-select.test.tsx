@@ -108,3 +108,28 @@ describe('incrementProductCount', () => {
 		expect(store.getState().order.totalItemsAmount).toBe(16000)
 	})
 })
+
+describe('SearchSelect "/" hotkey', () => {
+	it('focuses the search input when "/" is pressed outside inputs', async () => {
+		const { input } = renderSearch()
+		input.blur()
+
+		await userEvent.keyboard('/')
+
+		expect(input).toHaveFocus()
+		expect(input).toHaveValue('')
+	})
+
+	it('does not steal focus while typing in another input', async () => {
+		const { input } = renderSearch()
+		const other = document.createElement('input')
+		document.body.appendChild(other)
+		other.focus()
+
+		await userEvent.keyboard('/')
+
+		expect(input).not.toHaveFocus()
+		expect(other).toHaveValue('/')
+		other.remove()
+	})
+})

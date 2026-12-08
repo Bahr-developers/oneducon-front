@@ -6,6 +6,8 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import toast from 'react-hot-toast'
 import { useDebounce } from '@/hooks/useDebounce'
 import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
+import { useHotkey } from '@tanstack/react-hotkeys'
+import { Search } from 'lucide-react'
 
 interface SearchSelectProps {
 	onSelect: (product: product) => void
@@ -38,6 +40,9 @@ export default function SearchSelect({
 		queryFn: () => productUtils.getProducts({ search: debounce }),
 		enabled: debounce.length > 0,
 	})
+
+	// '/' bosilganda qidiruvga fokus. Boshqa inputda yozayotganda ishlamaydi (ignoreInputs).
+	useHotkey('/', () => inputRef.current?.focus())
 
 	const resetInput = () => {
 		setQuery('')
@@ -155,6 +160,7 @@ export default function SearchSelect({
 
 	return (
 		<div className='relative w-full'>
+			<Search className='pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground' />
 			<Input
 				ref={inputRef}
 				type='text'
@@ -169,8 +175,11 @@ export default function SearchSelect({
 				onFocus={() => setIsOpen(true)}
 				aria-label='Mahsulot qidirish'
 				placeholder='Mahsulot nomi yoki shtrix-kodi...'
-				className='w-full border h-12 rounded-lg px-3 text-[15px] font-medium py-2 outline-none focus:ring-2 focus:ring-blue-500'
+				className='w-full border h-12 rounded-lg pl-11 pr-12 text-[15px] font-medium py-2 outline-none focus:ring-2 focus:ring-blue-500'
 			/>
+			<kbd className='pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border bg-muted px-1.5 text-xs text-muted-foreground'>
+				/
+			</kbd>
 
 			{isOpen && query && (
 				<ul className='absolute z-[99999] w-full bg-[#f3f3f3] border border-gray-200 dark:bg-background transition-colors rounded-2xl mt-1.5 max-h-[550px] overflow-y-auto shadow-lg p-2 space-y-2'>
