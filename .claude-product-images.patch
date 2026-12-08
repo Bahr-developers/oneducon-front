@@ -1,0 +1,916 @@
+diff --git a/src/@types/index.ts b/src/@types/index.ts
+index 63d5af6..8598966 100644
+--- a/src/@types/index.ts
++++ b/src/@types/index.ts
+@@ -24,6 +24,14 @@ export interface product {
+     created_at: string
+     barcode?:string
+     wholesale_price: number | null
++    image_id?: string | null
++    image?: productImage | null
++}
++
++export interface productImage {
++    id?: string
++    url: string
++    thumbnail_url?: string | null
+ }
+ 
+ export interface user {
+diff --git a/src/components/product-image/product-image-field.tsx b/src/components/product-image/product-image-field.tsx
+new file mode 100644
+index 0000000..241fc35
+--- /dev/null
++++ b/src/components/product-image/product-image-field.tsx
+@@ -0,0 +1,128 @@
++import { useRef, useState } from 'react'
++import { ImagePlus, Loader2, RefreshCw, Trash2 } from 'lucide-react'
++import { Button } from '@/components/ui/button'
++import { cn } from '@/lib/utils'
++import { ImagePreviewDialog } from './product-thumbnail'
++import { MAX_IMAGE_SIZE_MB, type ProductImageState } from './use-product-image'
++
++interface ProductImageFieldProps {
++	image: ProductImageState
++	name?: string
++	className?: string
++}
++
++export function ProductImageField({ image, name, className }: ProductImageFieldProps) {
++	const inputRef = useRef<HTMLInputElement>(null)
++	const [isDragging, setIsDragging] = useState(false)
++	const [previewOpen, setPreviewOpen] = useState(false)
++	const { value, isUploading } = image
++
++	const pickFile = () => {
++		if (!isUploading) inputRef.current?.click()
++	}
++
++	const handleFiles = (files: FileList | null) => {
++		const file = files?.[0]
++		if (file) image.upload(file)
++		if (inputRef.current) inputRef.current.value = ''
++	}
++
++	return (
++		<div className={cn('flex flex-col space-y-2', className)}>
++			<span className='text-sm font-medium'>Mahsulot rasmi</span>
++			<input
++				ref={inputRef}
++				type='file'
++				accept='image/png,image/jpeg,image/webp,image/gif'
++				className='sr-only'
++				aria-label='Mahsulot rasmini tanlash'
++				onChange={e => handleFiles(e.target.files)}
++			/>
++
++			<div
++				onDragOver={e => {
++					e.preventDefault()
++					if (!isUploading) setIsDragging(true)
++				}}
++				onDragLeave={() => setIsDragging(false)}
++				onDrop={e => {
++					e.preventDefault()
++					setIsDragging(false)
++					if (!isUploading) handleFiles(e.dataTransfer.files)
++				}}
++				className={cn(
++					'flex items-center gap-4 rounded-xl border border-dashed p-3 transition-colors',
++					isDragging
++						? 'border-[#6A81FF] bg-[#EEF1FF] dark:bg-[#6A81FF]/15'
++						: 'border-input bg-muted/20',
++				)}
++			>
++				<button
++					type='button'
++					onClick={value && !isUploading ? () => setPreviewOpen(true) : pickFile}
++					disabled={isUploading}
++					aria-label={value ? 'Rasmni kattalashtirib ko‘rish' : 'Rasm yuklash'}
++					className='group relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-background text-muted-foreground transition-colors hover:border-[#6A81FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6A81FF] disabled:cursor-wait'
++				>
++					{value ? (
++						<img
++							src={value.previewUrl}
++							alt={name || 'Mahsulot rasmi'}
++							className='size-full object-cover transition-transform duration-200 group-hover:scale-105'
++						/>
++					) : (
++						<ImagePlus className='size-7 text-[#6A81FF]' />
++					)}
++					{isUploading && (
++						<span className='absolute inset-0 flex items-center justify-center bg-background/70 backdrop-blur-[1px]'>
++							<Loader2 className='size-6 animate-spin text-[#536BE8]' />
++						</span>
++					)}
++				</button>
++
++				<div className='min-w-0 flex-1 space-y-2'>
++					<div>
++						<p className='text-sm font-medium'>
++							{isUploading
++								? 'Rasm yuklanmoqda...'
++								: value
++									? 'Rasm yuklandi'
++									: 'Rasm yuklang yoki shu yerga tashlang'}
++						</p>
++						<p className='text-xs text-muted-foreground'>
++							JPG, PNG, WEBP · {MAX_IMAGE_SIZE_MB} MB gacha
++						</p>
++					</div>
++					<div className='flex flex-wrap gap-2'>
++						<Button type='button' variant='outline' size='sm' onClick={pickFile} disabled={isUploading}>
++							{value ? <RefreshCw /> : <ImagePlus />}
++							{value ? 'Almashtirish' : 'Rasm tanlash'}
++						</Button>
++						{value && (
++							<Button
++								type='button'
++								variant='ghost'
++								size='sm'
++								onClick={image.remove}
++								disabled={isUploading}
++								className='text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30'
++							>
++								<Trash2 /> Rasmni olib tashlash
++							</Button>
++						)}
++					</div>
++				</div>
++			</div>
++
++			{value && (
++				<ImagePreviewDialog
++					open={previewOpen}
++					onOpenChange={setPreviewOpen}
++					src={value.fullUrl}
++					fallbackSrc={value.previewUrl}
++					name={name}
++				/>
++			)}
++		</div>
++	)
++}
+diff --git a/src/components/product-image/product-thumbnail.tsx b/src/components/product-image/product-thumbnail.tsx
+new file mode 100644
+index 0000000..abb1cfa
+--- /dev/null
++++ b/src/components/product-image/product-thumbnail.tsx
+@@ -0,0 +1,132 @@
++import { useState } from 'react'
++import { ExternalLink, ImageOff, Package } from 'lucide-react'
++import type { productImage } from '@/@types'
++import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
++import { cn, getImageUrl } from '@/lib/utils'
++
++interface ImagePreviewDialogProps {
++	open: boolean
++	onOpenChange: (open: boolean) => void
++	src: string
++	fallbackSrc?: string | null
++	name?: string
++}
++
++/** Rasmni katta ko'rinishda ochadigan lightbox */
++export function ImagePreviewDialog({ open, onOpenChange, src, fallbackSrc, name }: ImagePreviewDialogProps) {
++	return (
++		<Dialog open={open} onOpenChange={onOpenChange}>
++			<DialogContent
++				w='sm:max-w-3xl'
++				className='gap-0 overflow-hidden p-0'
++				onClick={e => e.stopPropagation()}
++			>
++				<DialogDescription className='sr-only'>Mahsulot rasmi katta ko‘rinishda</DialogDescription>
++				{/* Har ochilganda qayta mount bo'ladi, shuning uchun holat yangidan boshlanadi */}
++				<PreviewBody src={src} fallbackSrc={fallbackSrc} name={name} />
++			</DialogContent>
++		</Dialog>
++	)
++}
++
++function PreviewBody({ src, fallbackSrc, name }: Omit<ImagePreviewDialogProps, 'open' | 'onOpenChange'>) {
++	const [current, setCurrent] = useState(src)
++	const [failed, setFailed] = useState(false)
++
++	return (
++		<>
++			<div className='flex min-h-[260px] items-center justify-center bg-neutral-100 dark:bg-neutral-900'>
++				{failed ? (
++					<div className='flex flex-col items-center gap-2 p-10 text-muted-foreground'>
++						<ImageOff className='size-8' />
++						<span className='text-sm'>Rasmni yuklab bo‘lmadi</span>
++					</div>
++				) : (
++					<img
++						src={current}
++						alt={name || 'Mahsulot rasmi'}
++						className='max-h-[75vh] w-full object-contain'
++						onError={() => {
++							if (fallbackSrc && current !== fallbackSrc) setCurrent(fallbackSrc)
++							else setFailed(true)
++						}}
++					/>
++				)}
++			</div>
++			<div className='flex items-center justify-between gap-3 border-t px-5 py-3'>
++				<DialogTitle className='truncate text-base font-medium'>{name || 'Mahsulot rasmi'}</DialogTitle>
++				{!failed && (
++					<a
++						href={current}
++						target='_blank'
++						rel='noreferrer'
++						className='mr-6 inline-flex shrink-0 items-center gap-1.5 text-sm text-[#536BE8] hover:underline'
++					>
++						<ExternalLink className='size-4' /> Asl hajmda
++					</a>
++				)}
++			</div>
++		</>
++	)
++}
++
++interface ProductThumbnailProps {
++	image?: productImage | null
++	name?: string
++	/** Tailwind o'lcham klassi, masalan `size-10` */
++	size?: string
++	className?: string
++	/** false bo'lsa, bosganda lightbox ochilmaydi (masalan qidiruv natijalarida) */
++	interactive?: boolean
++}
++
++/** Listlar uchun kichik rasm. Bosilganda katta ko'rinishda ochiladi. */
++export function ProductThumbnail({ image, name, size = 'size-10', className, interactive = true }: ProductThumbnailProps) {
++	const [open, setOpen] = useState(false)
++	const [broken, setBroken] = useState(false)
++	const full = getImageUrl(image?.url)
++	const thumb = getImageUrl(image?.thumbnail_url) ?? full
++
++	const frame = cn(
++		'relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted/40 text-muted-foreground',
++		size,
++		className,
++	)
++
++	if (!full || !thumb || broken) {
++		return (
++			<span className={frame} aria-hidden='true'>
++				<Package className='size-1/2 opacity-60' />
++			</span>
++		)
++	}
++
++	const img = (
++		<img
++			src={thumb}
++			alt={name || 'Mahsulot rasmi'}
++			loading='lazy'
++			onError={() => setBroken(true)}
++			className='size-full object-cover transition-transform duration-200 group-hover:scale-110'
++		/>
++	)
++
++	if (!interactive) return <span className={frame}>{img}</span>
++
++	return (
++		<>
++			<button
++				type='button'
++				onClick={e => {
++					e.stopPropagation()
++					setOpen(true)
++				}}
++				aria-label={`${name || 'Mahsulot'} rasmini kattalashtirish`}
++				className={cn(frame, 'group cursor-zoom-in transition-shadow hover:ring-2 hover:ring-[#6A81FF]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6A81FF]')}
++			>
++				{img}
++			</button>
++			<ImagePreviewDialog open={open} onOpenChange={setOpen} src={full} fallbackSrc={thumb} name={name} />
++		</>
++	)
++}
+diff --git a/src/components/product-image/use-product-image.ts b/src/components/product-image/use-product-image.ts
+new file mode 100644
+index 0000000..379d842
+--- /dev/null
++++ b/src/components/product-image/use-product-image.ts
+@@ -0,0 +1,113 @@
++import { useCallback, useEffect, useRef, useState } from 'react'
++import type { AxiosError } from 'axios'
++import toast from 'react-hot-toast'
++import type { product } from '@/@types'
++import { getImageUrl } from '@/lib/utils'
++import { uploadUtils } from '@/utils/upload'
++
++export const MAX_IMAGE_SIZE_MB = 5
++const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
++
++export interface ProductImageValue {
++	/** image_id sifatida yuboriladigan id (eski mahsulotda bo'lmasligi mumkin) */
++	id: string | null
++	/** Formada ko'rsatiladigan rasm */
++	previewUrl: string
++	/** Katta ko'rinish uchun to'liq rasm */
++	fullUrl: string
++}
++
++function fromProduct(item?: product | null): ProductImageValue | null {
++	const full = getImageUrl(item?.image?.url)
++	if (!full) return null
++	return {
++		id: item?.image_id ?? item?.image?.id ?? null,
++		previewUrl: getImageUrl(item?.image?.thumbnail_url) ?? full,
++		fullUrl: full,
++	}
++}
++
++/**
++ * Mahsulot rasmi holatini boshqaradi: tanlanganda darhol serverga yuklaydi,
++ * saqlanmagan (vaqtinchalik) yuklamalarni almashtirish, o'chirish yoki bekor qilishda
++ * delete API orqali tozalaydi.
++ */
++export function useProductImage(initialProduct?: product | null) {
++	const [value, setValue] = useState<ProductImageValue | null>(() => fromProduct(initialProduct))
++	const [isUploading, setIsUploading] = useState(false)
++	const [changed, setChanged] = useState(false)
++	// Shu sessiyada yuklangan, lekin mahsulotga hali saqlanmagan rasm id si
++	const pendingId = useRef<string | null>(null)
++	const objectUrl = useRef<string | null>(null)
++
++	const revokeObjectUrl = () => {
++		if (objectUrl.current) URL.revokeObjectURL(objectUrl.current)
++		objectUrl.current = null
++	}
++
++	useEffect(() => revokeObjectUrl, [])
++
++	const deletePending = useCallback(() => {
++		const id = pendingId.current
++		pendingId.current = null
++		if (id) uploadUtils.deleteImage({ id }).catch(() => undefined)
++	}, [])
++
++	const upload = useCallback(async (file: File) => {
++		if (!ACCEPTED_TYPES.includes(file.type)) {
++			toast.error('Faqat JPG, PNG, WEBP yoki GIF rasm yuklash mumkin')
++			return
++		}
++		if (file.size > MAX_IMAGE_SIZE_MB * 1024 * 1024) {
++			toast.error(`Rasm hajmi ${MAX_IMAGE_SIZE_MB} MB dan oshmasligi kerak`)
++			return
++		}
++
++		setIsUploading(true)
++		try {
++			const { data } = await uploadUtils.uploadImage({ data: { image: file } })
++			const uploaded = data.data
++			deletePending()
++			revokeObjectUrl()
++			const localUrl = URL.createObjectURL(file)
++			objectUrl.current = localUrl
++			pendingId.current = uploaded.id
++			setValue({
++				id: uploaded.id,
++				previewUrl: localUrl,
++				fullUrl: getImageUrl(uploaded.url) ?? localUrl,
++			})
++			setChanged(true)
++		} catch (err) {
++			const message = (err as AxiosError<{ message?: string | string[] }>).response?.data?.message
++			toast.error((Array.isArray(message) ? message[0] : message) || 'Rasmni yuklab bo‘lmadi')
++		} finally {
++			setIsUploading(false)
++		}
++	}, [deletePending])
++
++	const remove = useCallback(() => {
++		deletePending()
++		revokeObjectUrl()
++		setValue(null)
++		setChanged(true)
++	}, [deletePending])
++
++	/** Forma bekor qilinganda: saqlanmagan yuklamani o'chirib, boshlang'ich holatga qaytaradi */
++	const reset = useCallback((item?: product | null) => {
++		deletePending()
++		revokeObjectUrl()
++		setValue(fromProduct(item))
++		setChanged(false)
++	}, [deletePending])
++
++	/** Mahsulot muvaffaqiyatli saqlangandan keyin: yuklangan rasm endi vaqtinchalik emas */
++	const commit = useCallback(() => {
++		pendingId.current = null
++		setChanged(false)
++	}, [])
++
++	return { value, imageId: value?.id ?? null, changed, isUploading, upload, remove, reset, commit }
++}
++
++export type ProductImageState = ReturnType<typeof useProductImage>
+diff --git a/src/lib/utils.test.ts b/src/lib/utils.test.ts
+index 866f92c..e866dbe 100644
+--- a/src/lib/utils.test.ts
++++ b/src/lib/utils.test.ts
+@@ -1,5 +1,7 @@
+-import { describe, expect, it } from "vitest";
+-import { formatPrice } from "./utils";
++import { describe, expect, it, vi } from "vitest";
++
++vi.mock("@/constants", () => ({ IMG_BASE_URL: "https://api.test/" }));
++import { formatPrice, getImageUrl } from "./utils";
+ 
+ 
+ describe("format price", () => {
+@@ -22,4 +24,14 @@ describe('date formatting', () => {
+         })
+         expect(expectedDate).toBe('1-yanvar, 2024')
+     })
+-})
+\ No newline at end of file
++})
++
++describe('getImageUrl', () => {
++    it('joins the image base url and the server path without double slashes', () => {
++        expect(getImageUrl('/uploads/images/1/a.webp')).toBe('https://api.test/uploads/images/1/a.webp')
++    })
++    it('keeps absolute urls and empty values as they are', () => {
++        expect(getImageUrl('https://cdn.test/a.webp')).toBe('https://cdn.test/a.webp')
++        expect(getImageUrl(null)).toBeNull()
++    })
++})
+diff --git a/src/lib/utils.ts b/src/lib/utils.ts
+index d5d922e..991eae2 100644
+--- a/src/lib/utils.ts
++++ b/src/lib/utils.ts
+@@ -1,5 +1,6 @@
+ import { clsx, type ClassValue } from "clsx"
+ import { twMerge } from "tailwind-merge"
++import { IMG_BASE_URL } from "@/constants"
+ 
+ export function cn(...inputs: ClassValue[]) {
+   return twMerge(clsx(inputs))
+@@ -40,3 +41,14 @@ export function formatTimeOnly(dateString: string): string {
+ export function formatDate(dateString: string): string {
+   return `${formatDateOnly(dateString)} - ${formatTimeOnly(dateString)}`;
+ }
++
++/**
++ * Serverdan kelgan rasm yo'lini (masalan `/uploads/images/1/x.webp`) to'liq URL ga aylantiradi.
++ * VITE_SERVER_IMG_BASE_URL oxiridagi va yo'l boshidagi `/` belgilarini to'g'ri birlashtiradi.
++ */
++export function getImageUrl(path?: string | null): string | null {
++  if (!path) return null
++  if (/^(https?:|blob:|data:)/i.test(path)) return path
++  const base = String(IMG_BASE_URL ?? '').replace(/\/+$/, '')
++  return `${base}/${path.replace(/^\/+/, '')}`
++}
+diff --git a/src/pages/low-products/low-product-table.tsx b/src/pages/low-products/low-product-table.tsx
+index 61cf9dd..d7fe0f6 100644
+--- a/src/pages/low-products/low-product-table.tsx
++++ b/src/pages/low-products/low-product-table.tsx
+@@ -14,6 +14,7 @@ import ProductsTableSkeleton from '../pruducts/product-skeleton'
+ import { product } from '@/@types'
+ import EditProsucts from '../pruducts/edit-products'
+ import ProductView from '../pruducts/product-view'
++import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
+ import { useDispatch, useSelector } from 'react-redux'
+ import type { RootState } from '@/store'
+ import { setPostsPerPage } from '@/store/paginationSlice.ts'
+@@ -53,6 +54,7 @@ const LowProductTable = () => {
+ 				<TableHeader className='bg-muted/50'>
+ 					<TableRow className='bg-muted/50 hover:bg-muted/50 border-b'>
+ 						<TableHead className='w-[60px] font-semibold'>№</TableHead>
++						<TableHead className='w-[64px] font-semibold'>Rasm</TableHead>
+ 						<TableHead className='font-semibold'>Nomi</TableHead>
+ 						<TableHead className='font-semibold'>Tan narxi (uzs)</TableHead>
+ 						<TableHead className='font-semibold'>Sotuv narxi (uzs)</TableHead>
+@@ -74,6 +76,9 @@ const LowProductTable = () => {
+ 								<TableCell className='font-medium text-muted-foreground'>
+ 									#{index + 1}
+ 								</TableCell>
++								<TableCell>
++									<ProductThumbnail image={el.image} name={el.name} />
++								</TableCell>
+ 								<TableCell className='font-medium'>{el.name}</TableCell>
+ 								<TableCell className='text-muted-foreground'>
+ 									{el.cost_price?.toLocaleString()} so'm
+@@ -113,7 +118,7 @@ const LowProductTable = () => {
+ 					<TableBody>
+ 						<TableRow>
+ 							<TableCell
+-								colSpan={7}
++								colSpan={9}
+ 								className='h-24 text-center text-muted-foreground'
+ 							>
+ 								Mahsulotlar topilmadi
+diff --git a/src/pages/order/search-select.tsx b/src/pages/order/search-select.tsx
+index 3d4ba25..002d5c1 100644
+--- a/src/pages/order/search-select.tsx
++++ b/src/pages/order/search-select.tsx
+@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
+ import { useRef, useState, type KeyboardEvent } from 'react'
+ import toast from 'react-hot-toast'
+ import { useDebounce } from '@/hooks/useDebounce'
++import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
+ 
+ interface SearchSelectProps {
+ 	onSelect: (product: product) => void
+@@ -192,6 +193,7 @@ export default function SearchSelect({
+ 											: 'cursor-pointer hover:shadow-md'
+ 									}`}
+ 								>
++									<ProductThumbnail image={product.image} name={product.name} size='size-12' interactive={false} />
+ 									<div className='flex-1 min-w-0'>
+ 										<span
+ 											className={`block font-semibold text-[18px]  truncate`}
+diff --git a/src/pages/pruducts/create-products.tsx b/src/pages/pruducts/create-products.tsx
+index da6ca27..5bd0e41 100644
+--- a/src/pages/pruducts/create-products.tsx
++++ b/src/pages/pruducts/create-products.tsx
+@@ -18,6 +18,8 @@ import { categoryUtils } from '@/utils/categories'
+ import { unitUtils } from '@/utils/units'
+ import toast from 'react-hot-toast'
+ import { ProductBarcodeField } from './product-barcode-field'
++import { ProductImageField } from '@/components/product-image/product-image-field'
++import { useProductImage } from '@/components/product-image/use-product-image'
+ 
+ interface ProductFormData {
+ 	name: string | ''
+@@ -42,6 +44,7 @@ const ProductCreate = () => {
+ 	const inputRefs = useRef<(HTMLInputElement | HTMLButtonElement | null)[]>([])
+ 	const [wholesalePriceUZS, setWholesalePriceUZS] = useState(0)
+ 	const [barcode, setBarcode] = useState('')
++	const image = useProductImage()
+ 	// Validate form - all required fields filled
+ 	const queryClient = useQueryClient()
+ 	const isFormValid = useMemo(() => {
+@@ -184,17 +187,19 @@ const ProductCreate = () => {
+ 		onSuccess: () => {
+ 			toast.success('Mahsulot muvaffaqiyatli yaratildi')
+ 			setIsSubmitting(false)
++			image.commit()
+ 			queryClient.invalidateQueries({ queryKey: ['get_all_products'] })
+ 			handleReset()
+ 		},
+ 		onError: err => {
+ 			console.log(err)
++			setIsSubmitting(false)
+ 			toast.error('Something went wrong!')
+ 		},
+ 	})
+ 
+ 	const onHandleSubmit = () => {
+-		if (!isFormValid) return
++		if (!isFormValid || image.isUploading) return
+ 
+ 		setIsSubmitting(true)
+ 
+@@ -214,6 +219,7 @@ const ProductCreate = () => {
+ 			wholesale_price: wholesalePriceUZS
+ 				? wholesalePriceUZS
+ 				: data.tan_narx_uzb!,
++			image_id: image.imageId,
+ 		}
+ 
+ 		createProduct.mutate(productData)
+@@ -222,6 +228,7 @@ const ProductCreate = () => {
+ 	const handleReset = () => {
+ 		setData({})
+ 		setBarcode('')
++		image.reset()
+ 		setOpen(false)
+ 	}
+ 
+@@ -254,6 +261,11 @@ const ProductCreate = () => {
+ 
+ 					<div className='space-y-6'>
+ 						<div className='grid grid-cols-1 md:grid-cols-2 gap-4 w-full '>
++							<ProductImageField
++								image={image}
++								name={data.name}
++								className='md:col-span-2'
++							/>
+ 							<div className='relative w-full flex flex-col space-y-2'>
+ 								<span className='text-sm font-medium'>
+ 									Masulot nomi <span className='text-red-500'>*</span>
+@@ -568,7 +580,7 @@ const ProductCreate = () => {
+ 									inputRefs.current[10] = el
+ 								}}
+ 								onClick={onHandleSubmit}
+-								disabled={!isFormValid || isSubmitting}
++								disabled={!isFormValid || isSubmitting || image.isUploading}
+ 								size='lg'
+ 								className='flex-1 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white'
+ 							>
+diff --git a/src/pages/pruducts/details.tsx b/src/pages/pruducts/details.tsx
+index 1d68b26..fc5a0ac 100644
+--- a/src/pages/pruducts/details.tsx
++++ b/src/pages/pruducts/details.tsx
+@@ -38,6 +38,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
+ import EditProduct from './edit-products'
+ import { useAppDispatch } from '@/store/hooks'
+ import { deselectProducts, updateSelectedLabels } from '@/store/product-selection-slice'
++import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
+ 
+ function positiveInteger(value: string, fallback: number) {
+ 	const parsed = Number(value)
+@@ -132,6 +133,8 @@ export default function ProductDetailsPage() {
+ 					<ArrowLeft className='size-4' /> Mahsulotlarga qaytish
+ 				</Link>
+ 				<div className='flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between'>
++					<div className='flex min-w-0 items-start gap-4'>
++					<ProductThumbnail image={product.image} name={product.name} size='size-20 sm:size-24' className='rounded-xl' />
+ 					<div className='min-w-0'>
+ 						<div className='mb-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground'>
+ 							<span className='font-medium text-[#536BE8]'>Mahsulot kartasi</span>
+@@ -141,6 +144,7 @@ export default function ProductDetailsPage() {
+ 						<h1 className='break-words text-2xl font-medium tracking-[-0.02em] sm:text-3xl'>{product.name}</h1>
+ 						<p className='mt-2 flex items-center gap-2 text-sm text-muted-foreground'><Barcode className='size-4' /> {product.barcode || 'Shtrix-kod belgilanmagan'}</p>
+ 					</div>
++					</div>
+ 					<div className='flex flex-wrap gap-2'>
+ 						<EditProduct
+ 							key={product.id}
+diff --git a/src/pages/pruducts/edit-products.test.tsx b/src/pages/pruducts/edit-products.test.tsx
+index 962e278..4e684c7 100644
+--- a/src/pages/pruducts/edit-products.test.tsx
++++ b/src/pages/pruducts/edit-products.test.tsx
+@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ import EditProduct from './edit-products'
++import { uploadUtils } from '@/utils/upload'
+ 
+ vi.mock('@/utils/products', () => ({
+ 	productUtils: { patchProduct: vi.fn() },
+@@ -14,6 +15,9 @@ vi.mock('@/utils/categories', () => ({
+ vi.mock('@/utils/units', () => ({
+ 	unitUtils: { getUnit: async () => ({ data: [] }) },
+ }))
++vi.mock('@/utils/upload', () => ({
++	uploadUtils: { uploadImage: vi.fn(), deleteImage: vi.fn() },
++}))
+ vi.mock('react-hot-toast', () => ({
+ 	default: { success: vi.fn(), error: vi.fn() },
+ }))
+@@ -133,3 +137,53 @@ describe('Product stock edits', () => {
+ 		}))
+ 	})
+ })
++
++describe('Product image edits', () => {
++	const uploadImage = vi.mocked(uploadUtils.uploadImage)
++	const deleteImage = vi.mocked(uploadUtils.deleteImage)
++	const withImage = { ...item, image_id: 'old', image: { url: '/uploads/images/1/a.webp', thumbnail_url: '/uploads/images/1/a_thumb.webp' } }
++
++	function chooseFile() {
++		const file = new File(['x'], 'rasm.png', { type: 'image/png' })
++		fireEvent.change(screen.getByLabelText('Mahsulot rasmini tanlash'), { target: { files: [file] } })
++	}
++
++	it('uploads the chosen image and saves its id as image_id', async () => {
++		URL.createObjectURL = vi.fn(() => 'blob:preview')
++		URL.revokeObjectURL = vi.fn()
++		uploadImage.mockResolvedValueOnce({ data: { success: true, data: { id: 'new-id', url: '/uploads/images/1/b.webp', thumbnail_url: '/uploads/images/1/b_thumb.webp', expires_at: '' } } } as never)
++		patchProduct.mockResolvedValueOnce({ message: 'yangilandi' })
++		openEditor()
++		chooseFile()
++
++		expect(await screen.findByText('Rasm yuklandi')).toBeVisible()
++		expect(uploadImage.mock.calls[0][0].data.image.name).toBe('rasm.png')
++		fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }))
++		await waitFor(() => expect(patchProduct).toHaveBeenCalledWith({ id: item.id, image_id: 'new-id' }))
++		expect(deleteImage).not.toHaveBeenCalled()
++	})
++
++	it('deletes an unsaved upload when the editor is cancelled', async () => {
++		URL.createObjectURL = vi.fn(() => 'blob:preview')
++		URL.revokeObjectURL = vi.fn()
++		uploadImage.mockResolvedValueOnce({ data: { success: true, data: { id: 'temp-id', url: '/u.webp', thumbnail_url: '/u_t.webp', expires_at: '' } } } as never)
++		deleteImage.mockResolvedValueOnce({} as never)
++		openEditor()
++		chooseFile()
++		await screen.findByText('Rasm yuklandi')
++
++		fireEvent.click(screen.getByRole('button', { name: 'Bekor qilish' }))
++		expect(deleteImage).toHaveBeenCalledWith({ id: 'temp-id' })
++		expect(patchProduct).not.toHaveBeenCalled()
++	})
++
++	it('detaches the saved image without deleting the file', async () => {
++		patchProduct.mockResolvedValueOnce({ message: 'yangilandi' })
++		openEditor(withImage)
++		fireEvent.click(screen.getByRole('button', { name: 'Rasmni olib tashlash' }))
++		fireEvent.click(screen.getByRole('button', { name: 'Saqlash' }))
++
++		await waitFor(() => expect(patchProduct).toHaveBeenCalledWith({ id: item.id, image_id: null }))
++		expect(deleteImage).not.toHaveBeenCalled()
++	})
++})
+diff --git a/src/pages/pruducts/edit-products.tsx b/src/pages/pruducts/edit-products.tsx
+index c9864fa..8941a14 100644
+--- a/src/pages/pruducts/edit-products.tsx
++++ b/src/pages/pruducts/edit-products.tsx
+@@ -26,6 +26,8 @@ import { productUtils } from '@/utils/products'
+ import { AxiosError } from 'axios'
+ import NumberInput from '@/components/_components/number-input'
+ import { ProductBarcodeField } from './product-barcode-field'
++import { ProductImageField } from '@/components/product-image/product-image-field'
++import { useProductImage } from '@/components/product-image/use-product-image'
+ 
+ interface EditProductProps {
+ 	product: product
+@@ -72,6 +74,7 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps)
+ 	const [initialData, setInitialData] = useState(() => getFormData(product))
+ 	const [data, setData] = useState(initialData)
+ 	const [currentStock, setCurrentStock] = useState<number | null>(null)
++	const image = useProductImage(product)
+ 
+ 	const queryClient = useQueryClient()
+ 
+@@ -89,6 +92,7 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps)
+ 		mutationFn: productUtils.patchProduct,
+ 		onSuccess: (data, changes) => {
+ 			toast.success(data?.message)
++			image.commit()
+ 			onSaved?.({ id: changes.id, name: changes.name, barcode: changes.barcode })
+ 			queryClient.invalidateQueries({ queryKey: ['get_all_products'] })
+ 			queryClient.invalidateQueries({ queryKey: ['product-details', product.id] })
+@@ -117,18 +121,20 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps)
+ 	})
+ 
+ 	const handleOpenChange = (nextOpen: boolean) => {
+-		if (editProduct.isPending) return
++		if (editProduct.isPending || image.isUploading) return
+ 		if (nextOpen) {
+ 			const initial = getFormData(product)
+ 			setInitialData(initial)
+ 			setData(initial)
+ 			setCurrentStock(null)
+ 		}
++		// Ochilganda ham, saqlamasdan yopilganda ham: saqlanmagan yuklamani tozalab, mahsulot rasmiga qaytamiz
++		image.reset(product)
+ 		setOpen(nextOpen)
+ 	}
+ 
+ 	const handleSubmit = () => {
+-		if (editProduct.isPending || currentStock !== null) return
++		if (editProduct.isPending || image.isUploading || currentStock !== null) return
+ 
+ 		const previous = getPatchValues(initialData)
+ 		const next = getPatchValues(data)
+@@ -141,9 +147,10 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps)
+ 			return
+ 		}
+ 
+-		const changes = Object.fromEntries(
++		const changes: Record<string, string | number | null> = Object.fromEntries(
+ 			Object.entries(next).filter(([key, value]) => !Object.is(value, previous[key as keyof typeof previous])),
+ 		)
++		if (image.changed) changes.image_id = image.imageId
+ 		if (Object.keys(changes).length === 0) {
+ 			setOpen(false)
+ 			return
+@@ -219,11 +226,12 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps)
+ 				</Button>
+ 			</DialogTrigger>
+ 
+-			<DialogContent w='md:w-[900px]'>
++			<DialogContent w='md:w-[900px]' className='max-h-[92vh] overflow-y-auto'>
+ 				<DialogHeader>
+ 					<DialogTitle>Mahsulotni tahrirlash</DialogTitle>
+ 					<DialogDescription className='sr-only'>Mahsulot ma’lumotlarini o‘zgartiring va saqlang.</DialogDescription>
+ 					<div className='grid grid-cols-2 gap-4'>
++						<ProductImageField image={image} name={data.name} className='col-span-2 text-left' />
+ 						<label className='flex flex-col space-y-1'>
+ 							<span>Nomi</span>
+ 							<Input
+@@ -379,8 +387,8 @@ const EditProduct = ({ product, showLabel = false, onSaved }: EditProductProps)
+ 						</div>
+ 					)}
+ 					<div className='flex justify-end gap-3 mt-3'>
+-						<Button onClick={handleSubmit} disabled={editProduct.isPending || currentStock !== null}>Saqlash</Button>
+-						<Button onClick={() => handleOpenChange(false)} disabled={editProduct.isPending}>Bekor qilish</Button>
++						<Button onClick={handleSubmit} disabled={editProduct.isPending || image.isUploading || currentStock !== null}>Saqlash</Button>
++						<Button onClick={() => handleOpenChange(false)} disabled={editProduct.isPending || image.isUploading}>Bekor qilish</Button>
+ 					</div>
+ 				</DialogHeader>
+ 			</DialogContent>
+diff --git a/src/pages/pruducts/product-table.tsx b/src/pages/pruducts/product-table.tsx
+index 31445e7..300b2fe 100644
+--- a/src/pages/pruducts/product-table.tsx
++++ b/src/pages/pruducts/product-table.tsx
+@@ -40,6 +40,7 @@ import {
+ import { setPostsPerPage } from '@/store/paginationSlice.ts'
+ import { Link } from 'react-router-dom'
+ import BarcodePrintDialog from './barcode-print-dialog'
++import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
+ 
+ const Productstable = () => {
+ 	const { updateURL, getParam, searchParams } = useQueryParams()
+@@ -253,6 +254,7 @@ const Productstable = () => {
+ 									/>
+ 								</TableHead>
+ 								<TableHead className='w-[60px] font-semibold'>№</TableHead>
++								<TableHead className='w-[64px] font-semibold'>Rasm</TableHead>
+ 								<TableHead className='font-semibold'>Nomi</TableHead>
+ 								<TableHead className='font-semibold'>
+ 									Ulgurji narxi (uzs)
+@@ -292,6 +294,9 @@ const Productstable = () => {
+ 										<TableCell className='font-medium text-muted-foreground'>
+ 											#{index + 1}
+ 										</TableCell>
++										<TableCell>
++											<ProductThumbnail image={el?.image} name={el?.name} />
++										</TableCell>
+ 										<TableCell className='font-medium'>{el?.name}</TableCell>
+ 										<TableCell className='text-muted-foreground'>
+ 											{el?.wholesale_price
+@@ -337,7 +342,7 @@ const Productstable = () => {
+ 							<TableBody>
+ 								<TableRow>
+ 									<TableCell
+-										colSpan={10}
++										colSpan={11}
+ 										className='h-24 text-center text-muted-foreground'
+ 									>
+ 										{isError ? 'Mahsulotlarni yuklab bo‘lmadi' : 'Mahsulotlar topilmadi'}
+diff --git a/src/pages/pruducts/product-view.tsx b/src/pages/pruducts/product-view.tsx
+index 720a027..a97e55e 100644
+--- a/src/pages/pruducts/product-view.tsx
++++ b/src/pages/pruducts/product-view.tsx
+@@ -19,6 +19,7 @@ import {
+ 	Calendar,
+ } from 'lucide-react'
+ import { useState } from 'react'
++import { ProductThumbnail } from '@/components/product-image/product-thumbnail'
+ 
+ const ProductView = (product: product) => {
+ 	const [open, setOpen] = useState(false)
+@@ -71,8 +72,9 @@ const ProductView = (product: product) => {
+ 
+ 				<div className='space-y-6'>
+ 					<div className='rounded-lg p-4 border shadow'>
+-						<div className='flex items-center justify-between'>
+-							<div>
++						<div className='flex items-center justify-between gap-4'>
++							<ProductThumbnail image={product?.image} name={product?.name} size='size-16' />
++							<div className='min-w-0 flex-1'>
+ 								<h3 className='text-lg font-semibold '>{product?.name}</h3>
+ 								<p className='text-sm'>ID: {product?.id}</p>
+ 							</div>
+diff --git a/src/utils/upload.ts b/src/utils/upload.ts
+index e7be710..27008a3 100644
+--- a/src/utils/upload.ts
++++ b/src/utils/upload.ts
+@@ -1,30 +1,35 @@
+ import customAxios from "@/services";
+ 
+-interface imageDelete{
++interface imageDelete {
+     id: string
+ }
+ 
+- interface ImageResponse {
++export interface ImageResponse {
+     success: boolean
+     data: ImageResponseData
+ }
+ 
+- interface ImageResponseData {
++export interface ImageResponseData {
+     id: string
+     url: string
+     thumbnail_url: string
+     expires_at: string
+ }
+ 
+-
+-interface imageUpload{
+-   data: {
+-       image: File
+-   }
++interface imageUpload {
++    data: {
++        image: File
++    }
+ }
+ 
+-
+-export  const uploadUtils = {
+-    uploadImage: ({data}:imageUpload) => customAxios.post<ImageResponse>('/uploads/images', data),
+-    deleteImage: ({id}:imageDelete) => customAxios.delete(`/uploads/images/${id}`),
+-}
+\ No newline at end of file
++export const uploadUtils = {
++    uploadImage: ({ data }: imageUpload) => {
++        const formData = new FormData()
++        formData.append('image', data.image)
++        return customAxios.post<ImageResponse>('/uploads/images', formData, {
++            // Rasm yuklash oddiy so'rovlardan uzoqroq davom etishi mumkin
++            timeout: 60000,
++        })
++    },
++    deleteImage: ({ id }: imageDelete) => customAxios.delete(`/uploads/images/${id}`),
++}
