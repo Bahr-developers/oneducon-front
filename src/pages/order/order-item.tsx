@@ -1,11 +1,11 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Input } from '@/components/ui/input'
-import { X } from 'lucide-react'
+import { Minus, Plus, X } from 'lucide-react'
 import NumberInput from '@/components/_components/number-input'
 import { useAppDispatch } from '@/store/hooks'
 import { updateOrderItem, removeOrderItem } from '@/store/order-slice'
 import type { OrderItem as OrderItemData } from '@/store/order-slice'
-import { Switch } from '@/components/ui/switch'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 
 interface OrderItemProps {
@@ -55,6 +55,17 @@ const OrderItem = ({ item, constPrice }: OrderItemProps) => {
 			)
 		}
 	}, [dispatch, item.id, item.price, item.discount, selectedPrice])
+
+	const formatSum = (value: number) =>
+		value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+
+	const maxCount = item.product?.quantity
+
+	const handleStep = (step: number) => {
+		let num = Math.max(1, item.count + step)
+		if (maxCount) num = Math.min(num, maxCount)
+		dispatch(updateOrderItem({ id: item.id, updates: { count: num } }))
+	}
 
 	const handleCountChange = (value: string) => {
 		const normalizedValue = value.replace(',', '.')
@@ -120,89 +131,88 @@ const OrderItem = ({ item, constPrice }: OrderItemProps) => {
 		dispatch(removeOrderItem(item.id))
 	}
 
-	const handleToggle = (checked: boolean) => {
-		setUseAltPrice(checked)
-	}
+	const costTotal = (item.product.cost_price ?? 0) * item.count
+	const profit = totalPrice - costTotal
+	const leftInStock = Math.max(0, (maxCount ?? 0) - item.count)
 
 	return (
-		<div className='group relative w-full flex flex-col md:flex-row items-center gap-4 p-4 rounded-xl border bg-card text-card-foreground shadow-sm hover:shadow-md transition-all duration-200 pt-5'>
-			<button
-				onClick={handleRemove}
-				className='absolute top-2 right-2 md:static md:order-last text-muted-foreground hover:text-destructive transition-colors p-2 rounded-full hover:bg-destructive/10'
-				title="O'chirish"
-			>
-				<X className='h-5 w-5' />
-			</button>
-
-			<div className=' w-full md:w-auto flex flex-col gap-2'>
-				<div className='absolute top-0 right-2 flex items-center justify-end space-x-2 my-1'>
-					<Switch
-						id={`price-switch-${item.id}`}
-						checked={useAltPrice}
-						onCheckedChange={handleToggle}
-						className='data-[state=checked]:bg-[#6A81FF]'
-					/>
-					<Label
-						htmlFor={`price-switch-${item.id}`}
-						className={`${useAltPrice ? 'text-[#6A81FF]' : 'text-primary'}`}
-					>
-						Ulgurji narx
-					</Label>
+		<div className='w-full flex items-start gap-4 py-4'>
+			<div className='flex-1 min-w-0 flex flex-col gap-2'>
+				<div>
+					<h3 className='font-semibold text-base leading-tight line-clamp-1'>
+						{item.product.name}
+					</h3>
+					<p className='text-[13px] text-muted-foreground'>
+						Narx: {formatSum(item.price)} so&apos;m · omborda yana {leftInStock} ta
+					</p>
 				</div>
-				<div className='flex flex-wrap items-center gap-3 text-sm text-muted-foreground'>
-					<div className='flex flex-col items-start gap-1 bg-secondary/50 px-2 py-1 rounded-md'>
-						<h3 className='font-semibold text-base leading-tight line-clamp-1'>
-							{item.product.name}
-						</h3>
 
-						<div className='text-[13px] text-muted-foreground'>
-							Sotuv narxi: {item.product.sale_price?.toLocaleString()} UZS
-						</div>
-						{constPrice && (
-							<div className='text-[13px] flex gap-2 items-center text-muted-foreground'>
-								Tan narxi:
-								<span className='flex items-center gap-2'>
-									{item.product.cost_price?.toLocaleString()}
-									<span className='w-[2px] h-[15px] bg-gray-500 rounded-xl'></span>
-									{item.product.cost_price_usd?.toLocaleString()}$
-								</span>
-							</div>
-						)}
-						{/* {constPrice && (
-							<div className='text-[13px] text-muted-foreground font-medium'>
-								Tan narxi(usd):{item.product.sale_price_usd?.toLocaleString()}$
-							</div>
-						)} */}
+				<div className='flex flex-wrap items-center gap-3'>
+					<div className='flex items-center gap-2'>
+						<Checkbox
+							id={`price-switch-${item.id}`}
+							checked={useAltPrice}
+							onCheckedChange={checked => setUseAltPrice(!!checked)}
+							className='data-[state=checked]:bg-[#6A81FF] data-[state=checked]:border-[#6A81FF]'
+						/>
+						<Label
+							htmlFor={`price-switch-${item.id}`}
+							className='text-[13px] font-normal'
+						>
+							Ulgurji narx
+						</Label>
 					</div>
+
+					{constPrice && (
+						<span className='rounded-md bg-[#6A81FF]/10 px-2 py-0.5 text-[12px] font-medium text-[#6A81FF]'>
+							Tannarx {item.product.cost_price?.toLocaleString()} so&apos;m (≈ $
+							{item.product.cost_price_usd?.toLocaleString()}) · foyda{' '}
+							{formatSum(profit)} so&apos;m
+						</span>
+					)}
+
+					{item.discount > 0 && (
+						<span className='text-[12px] font-medium text-green-600'>
+							-{formatSum(item.discount * item.count)} chegirma
+						</span>
+					)}
 				</div>
 			</div>
 
-			<div className='flex items-end gap-3 w-full md:w-auto justify-between md:justify-start'>
-				<div className='flex flex-col gap-1.5'>
-					<label className='text-[10px] uppercase font-bold text-muted-foreground tracking-wider ml-1'>
-						Miqdor
-					</label>
-					<div className='relative'>
-						<Input
-							className='w-20 h-9 text-center font-medium'
-							type='text'
-							inputMode='decimal'
-							value={localCount}
-							onFocus={e => e.target.select()}
-							onChange={e => handleCountChange(e.target.value)}
-							onBlur={handleBlur}
-						/>
-						<div className='absolute right-0 -bottom-4 text-[10px] text-muted-foreground w-full text-right pr-1'>
-							max: {item.product.quantity}
-						</div>
-					</div>
+			<div className='flex items-center gap-3 shrink-0'>
+				<div className='flex items-center rounded-lg bg-muted'>
+					<button
+						type='button'
+						onClick={() => handleStep(-1)}
+						disabled={item.count <= 1}
+						aria-label='Kamaytirish'
+						className='p-2 text-muted-foreground hover:text-foreground disabled:opacity-40'
+					>
+						<Minus className='size-4' />
+					</button>
+					<Input
+						className='w-12 h-9 border-0 bg-transparent shadow-none text-center font-medium px-1'
+						type='text'
+						inputMode='decimal'
+						aria-label='Miqdor'
+						value={localCount}
+						onFocus={e => e.target.select()}
+						onChange={e => handleCountChange(e.target.value)}
+						onBlur={handleBlur}
+					/>
+					<button
+						type='button'
+						onClick={() => handleStep(1)}
+						disabled={!!maxCount && item.count >= maxCount}
+						aria-label="Ko'paytirish"
+						className='p-2 text-muted-foreground hover:text-foreground disabled:opacity-40'
+					>
+						<Plus className='size-4' />
+					</button>
 				</div>
 
-				<div className='flex flex-col gap-1.5'>
-					<label
-						htmlFor={`final-total-${item.id}`}
-						className='text-[10px] uppercase font-bold text-muted-foreground tracking-wider ml-1'
-					>
+				<div className='flex items-center gap-2'>
+					<label htmlFor={`final-total-${item.id}`} className='sr-only'>
 						Chegirmadan keyingi summa
 					</label>
 					<NumberInput
@@ -213,35 +223,20 @@ const OrderItem = ({ item, constPrice }: OrderItemProps) => {
 						max={subtotal}
 						disabled={item.count <= 0}
 						placeholder='0'
-						className='w-36 h-9 text-right pr-3 font-medium'
+						className={`w-32 h-10 text-right pr-3 font-semibold ${useAltPrice ? 'text-[#6A81FF]' : ''}`}
 					/>
+					<span className='text-sm text-muted-foreground'>so&apos;m</span>
 				</div>
-			</div>
 
-			<div className='flex flex-row md:flex-col items-center md:items-end justify-between w-full md:w-40 pl-4 md:border-l border-dashed border-border gap-1'>
-				<span className='text-sm font-medium text-muted-foreground'>
-					Jami summa:
-				</span>
-				<div className='flex flex-col items-end'>
-					<span
-						className={`text-lg font-bold  tracking-tight ${useAltPrice ? 'text-[#6A81FF]' : 'text-primary'}`}
-					>
-						{totalPrice.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-						<span className='text-xs font-normal text-muted-foreground ml-1'>
-							UZS
-						</span>
-					</span>
-
-					{item.discount > 0 && (
-						<span className='text-xs text-green-600 font-medium'>
-							-
-							{(item.discount * item.count).toLocaleString(undefined, {
-								maximumFractionDigits: 2,
-							})}
-							skidka
-						</span>
-					)}
-				</div>
+				<button
+					type='button'
+					onClick={handleRemove}
+					className='p-2 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors'
+					aria-label="O'chirish"
+					title="O'chirish"
+				>
+					<X className='size-4' />
+				</button>
 			</div>
 		</div>
 	)

@@ -99,7 +99,7 @@ describe('Order item final total', () => {
 		fireEvent.change(quantityInput, { target: { value: '2' } })
 		expect(input).toHaveValue('180 000')
 
-		fireEvent.click(screen.getByRole('switch', { name: 'Ulgurji narx' }))
+		fireEvent.click(screen.getByRole('checkbox', { name: 'Ulgurji narx' }))
 		expect(input).toHaveValue('140 000')
 		expect(store.getState().order.totalItemsAmount).toBe(140000)
 	})
@@ -118,7 +118,7 @@ describe('Order item final total', () => {
 	it('keeps totals nonnegative when switching to a lower wholesale price', () => {
 		const { store, input } = renderOrderItem()
 		fireEvent.change(input, { target: { value: '25000' } })
-		fireEvent.click(screen.getByRole('switch', { name: 'Ulgurji narx' }))
+		fireEvent.click(screen.getByRole('checkbox', { name: 'Ulgurji narx' }))
 		expect(store.getState().order.items[0].discount).toBe(80000)
 		expect(store.getState().order.totalItemsAmount).toBe(0)
 	})

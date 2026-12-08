@@ -26,7 +26,6 @@ import CreateCustomer from '../customers/create-cus'
 import { customerUtils } from '@/utils/customer'
 import { storeUtils } from '@/utils/store'
 import SearchSelect from './search-select'
-import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import ReceiptPreviewModal, { type ReceiptItem, type ReceiptOrder } from './check-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -71,10 +70,6 @@ export default function OrderProducts() {
 		queryKey: ['customers'],
 		queryFn: customerUtils.getCustomerAll,
 	})
-
-	const handleToggle = (checked: boolean) => {
-		setIsActive(checked)
-	}
 
 	const disabledProductIds = items.map(i => i.product_id)
 
@@ -223,55 +218,51 @@ export default function OrderProducts() {
 					</div>
 
 					<div className='w-full px-5 rounded-lg border p-3 h-[80vh] overflow-y-auto'>
-						<div className='w-full'>
-							<div className='flex justify-between items-center mb-5'>
-								<h3 className='text-xl'>Mahsulotlar</h3>
-								<Button
-									className='w-[20%]'
-									variant='outline'
-									onClick={handleReset}
-								>
+						<div className='flex items-center justify-between gap-3 pb-2'>
+							<h3 className='text-lg font-semibold'>
+								Savat
+								<span className='text-sm font-normal text-muted-foreground'>
+									{' '}
+									· {items.length} xil
+								</span>
+							</h3>
+							<div className='flex items-center gap-4'>
+								{items.length > 0 && (
+									<div className='flex items-center gap-2'>
+										<Checkbox
+											id='show-cost-price'
+											checked={isActive}
+											onCheckedChange={checked => setIsActive(!!checked)}
+											className='data-[state=checked]:bg-[#6A81FF] data-[state=checked]:border-[#6A81FF]'
+										/>
+										<Label htmlFor='show-cost-price'>Tannarxni ko&apos;rsatish</Label>
+									</div>
+								)}
+								<Button variant='outline' onClick={handleReset}>
 									Tozalash
 								</Button>
 							</div>
-
-							{items?.length === 0 ? (
-								''
-							) : (
-								<div className='flex items-center justify-end space-x-2 my-2'>
-									<Switch
-										id='airplane-mode'
-										checked={isActive}
-										onCheckedChange={handleToggle}
-									/>
-									<Label htmlFor='airplane-mode'>Tan narxi</Label>
-								</div>
-							)}
-
-							<div className='flex flex-col justify-center items-center space-y-3'>
-								{items?.length === 0 ? (
-									<p className='text-center text-gray-500 py-4'>
-										<img
-											className='mx-auto'
-											width={300}
-											height={300}
-											src={emptyImage}
-											alt='emty messages'
-										/>
-										Mahsulot qo&apos;shilmagan. Yuqoridagi qidiruv orqali
-										qo&apos;shing.
-									</p>
-								) : (
-									items.map(item => (
-										<OrderItem
-											key={item.id}
-											item={item}
-											constPrice={isActive}
-										/>
-									))
-								)}
-							</div>
 						</div>
+
+						{items.length === 0 ? (
+							<p className='text-center text-gray-500 py-4'>
+								<img
+									className='mx-auto'
+									width={300}
+									height={300}
+									src={emptyImage}
+									alt='emty messages'
+								/>
+								Mahsulot qo&apos;shilmagan. Yuqoridagi qidiruv orqali
+								qo&apos;shing.
+							</p>
+						) : (
+							<div className='divide-y'>
+								{items.map(item => (
+									<OrderItem key={item.id} item={item} constPrice={isActive} />
+								))}
+							</div>
+						)}
 					</div>
 				</div>
 
