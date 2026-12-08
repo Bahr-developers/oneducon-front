@@ -1,5 +1,6 @@
 import axios from "axios";
 import { BASE_URL_SERVER } from "../constants";
+import { clearAuthStorage } from "@/lib/auth-session";
 
 const customAxios = axios.create({
     baseURL: BASE_URL_SERVER,
@@ -25,8 +26,9 @@ customAxios.interceptors.response.use(
     },
     (error)  => {
         if (error.response && error.response.status === 406) {
-            localStorage.removeItem("accessToken");
-            localStorage.removeItem("storeId");
+            // Session expired: drop the saved login but keep the last page,
+            // so the user returns to it after signing in again.
+            clearAuthStorage();
             window.location.href = "/";
         }
         

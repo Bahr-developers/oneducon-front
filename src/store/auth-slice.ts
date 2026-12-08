@@ -1,4 +1,9 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import {
+    clearAuthStorage,
+    clearLastPath,
+    isTokenExpired,
+} from '@/lib/auth-session'
 
 export type UserRole = 'ADMIN' | 'STORE'
 
@@ -33,6 +38,13 @@ const getInitialState = (): AuthState => {
 
     const user = localStorage.getItem('user')
     const store = localStorage.getItem('store')
+
+    // A missing role or an expired token means the saved session can't be
+    // used: clear it so the login page shows instead of failing requests.
+    if (!token || !role || isTokenExpired(token)) {
+        clearAuthStorage()
+        return { token: null, role: null, user: null, store: null }
+    }
 
     return {
         token,
@@ -83,14 +95,8 @@ const authSlice = createSlice({
             state.user = null
             state.store = null
 
-            localStorage.removeItem('accessToken')
-            localStorage.removeItem('refreshToken')
-            localStorage.removeItem('role')
-            localStorage.removeItem('user')
-            localStorage.removeItem('store')
-            localStorage.removeItem('storeId')
-            localStorage.removeItem('usd_rate')
-            localStorage.removeItem('created_at')
+            clearAuthStorage()
+            clearLastPath()
         },
     },
 })

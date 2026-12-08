@@ -24,7 +24,7 @@ export default function RoleRoute({
         }
 
         if (role === 'ADMIN') {
-            return <Navigate to='/user/dashboard' replace />
+            return <Navigate to='/users' replace />
         }
     }
 
