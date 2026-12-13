@@ -2,7 +2,7 @@ import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 
 import type { DashboardCurrency } from '@/@types/dash-stats'
-import { formatCompactMoney } from '../lib/format'
+import { formatCompactMoney, formatCount } from '../lib/format'
 
 const TONE_STYLES = {
 	purple: 'bg-[#5C59E8]/10 text-[#5C59E8]',
@@ -17,7 +17,8 @@ export type StatIconTone = keyof typeof TONE_STYLES
 interface StatCardProps {
 	title: string
 	value: number
-	currency: DashboardCurrency
+	/** Berilmasa qiymat pul emas, son sifatida ko'rsatiladi */
+	currency?: DashboardCurrency
 	icon: LucideIcon
 	tone: StatIconTone
 	trendPercent?: number
@@ -49,7 +50,7 @@ export function StatCard({
 			</div>
 
 			<p className='mt-2 truncate text-[15px] font-bold tracking-tight text-foreground'>
-				{formatCompactMoney(value, currency)}
+				{currency ? formatCompactMoney(value, currency) : formatCount(value)}
 			</p>
 
 			{/* {typeof trendPercent === 'number' ? (

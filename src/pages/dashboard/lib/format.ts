@@ -58,6 +58,12 @@ export function formatCompactMoney(
 		: `${formatted} so‘m`
 }
 
+/** Valyutasiz sonlar uchun (masalan, buyurtmalar soni) */
+export function formatCount(value: number): string {
+	const amount = Number.isFinite(value) ? Math.trunc(value) : 0
+	return amount.toLocaleString('en-US').replace(/,/g, ' ')
+}
+
 export function formatTrend(percent: number): string {
 	const sign = percent > 0 ? '+' : ''
 	return `${sign}${percent.toFixed(1)}%`
