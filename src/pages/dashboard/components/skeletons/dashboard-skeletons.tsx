@@ -1,10 +1,14 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import {
+	STAT_CARDS_COUNT,
+	STAT_CARDS_GRID_CLASS,
+} from '../../constants/stat-cards'
 
 export function StatsCardsSkeleton() {
 	return (
-		<div className='grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5'>
-			{Array.from({ length: 5 }).map((_, i) => (
+		<div className={STAT_CARDS_GRID_CLASS}>
+			{Array.from({ length: STAT_CARDS_COUNT }).map((_, i) => (
 				<div key={i} className='rounded-xl border bg-card p-3 shadow-sm'>
 					<div className='flex items-start justify-between'>
 						<Skeleton className='h-3 w-16' />

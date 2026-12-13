@@ -31,18 +31,33 @@ export interface getLastTransaction {
 	totalPages: number
 }
 
+/**
+ * `stores/stats` javobi.
+ * `*Usd` maydonlari backend tomonidan alohida hisoblanadi; USD analogi
+ * bo'lmagan ko'rsatkichlar faqat so'mda keladi.
+ */
 export interface StatisticsResponse {
+	/** Buyurtmalar soni */
 	totalOrders: number
+	/** Umumiy summa */
+	totalCosts: number
+	totalCostsUsd: number
+	/** Mijozlardan tushgan to'lovlar */
 	totalPayments: number
+	/** Mijozlar qarzi */
 	totalDebts: number
-	totalCashBalance: number
-	cashOnHand: number
+	/** Do'kon xarajatlari (ijara, maosh va h.k.) */
+	totalExpenses: number
+	/** Sotilgan tovarlar tannarxi */
 	totalCostPrices: number
 	totalCostPricesUsd: number
+	/** Sotuv summasi */
 	totalSalePrices: number
 	totalSalePricesUsd: number
-	totalCosts: number,
-	totalCostsUsd: number
+	/** Kassa balansi */
+	totalCashBalance: number
+	/** Kassadagi naqd pul */
+	cashOnHand: number
 }
 
 export interface getProductTopSold {
