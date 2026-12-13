@@ -80,7 +80,7 @@ function buildStatCards(
 		},
 		{
 			id: 'expenses',
-			title: 'Jami xarajat',
+			title: 'Jami xarajatlar',
 			value: expenses,
 			currency: 'UZS',
 			icon: Banknote,
