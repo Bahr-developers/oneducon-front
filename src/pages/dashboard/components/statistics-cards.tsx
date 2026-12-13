@@ -4,11 +4,9 @@ import {
 	ClipboardList,
 	CreditCard,
 	HandCoins,
-	Landmark,
 	Package,
 	PiggyBank,
 	ShoppingBag,
-	TrendingUp,
 	Wallet,
 	WalletMinimalIcon,
 	type LucideIcon,
@@ -47,13 +45,20 @@ function buildStatCards(
 
 	const sales = pick(stats?.totalSalePrices, stats?.totalSalePricesUsd)
 	const costPrices = pick(stats?.totalCostPrices, stats?.totalCostPricesUsd)
-	const grossProfit = sales - costPrices
 
 	const expenses = stats?.totalExpenses ?? 0
 	const netProfit =
 		(stats?.totalSalePrices ?? 0) - (stats?.totalCostPrices ?? 0) - expenses
 
 	return [
+		{
+			id: 'total-costs',
+			title: 'Umumiy summa',
+			value: pick(stats?.totalCosts, stats?.totalCostsUsd),
+			currency,
+			icon: WalletMinimalIcon,
+			tone: 'blue',
+		},
 		{
 			id: 'sales',
 			title: 'Jami savdo',
@@ -71,14 +76,6 @@ function buildStatCards(
 			tone: 'blue',
 		},
 		{
-			id: 'gross-profit',
-			title: 'Yalpi foyda',
-			value: grossProfit,
-			currency,
-			icon: TrendingUp,
-			tone: 'green',
-		},
-		{
 			id: 'expenses',
 			title: 'Jami xarajatlar',
 			value: expenses,
@@ -93,14 +90,6 @@ function buildStatCards(
 			currency: 'UZS',
 			icon: PiggyBank,
 			tone: 'green',
-		},
-		{
-			id: 'total-costs',
-			title: 'Umumiy summa',
-			value: pick(stats?.totalCosts, stats?.totalCostsUsd),
-			currency,
-			icon: WalletMinimalIcon,
-			tone: 'blue',
 		},
 		{
 			id: 'payments',
@@ -124,14 +113,6 @@ function buildStatCards(
 			value: stats?.totalOrders ?? 0,
 			icon: ClipboardList,
 			tone: 'orange',
-		},
-		{
-			id: 'cash-balance',
-			title: 'Kassa balansi',
-			value: stats?.totalCashBalance ?? 0,
-			currency: 'UZS',
-			icon: Landmark,
-			tone: 'blue',
 		},
 		{
 			id: 'cash-on-hand',
