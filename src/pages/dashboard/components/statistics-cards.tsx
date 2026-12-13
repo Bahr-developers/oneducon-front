@@ -2,10 +2,8 @@ import type { DashboardCurrency, StatisticsResponse } from '@/@types/dash-stats'
 import {
 	Banknote,
 	ClipboardList,
-	CreditCard,
 	HandCoins,
 	Package,
-	PiggyBank,
 	ShoppingBag,
 	Wallet,
 	WalletMinimalIcon,
@@ -32,7 +30,7 @@ interface StatCardConfig {
  * Valyuta qoidasi:
  * - Backend `*Usd` analogini beradigan ko'rsatkichlar (savdo, tannarx,
  *   umumiy summa) tanlangan valyutaga qarab almashadi.
- * - Qolganlari (xarajat, to'lov, qarz, kassa) faqat so'mda keladi, shuning
+ * - Qolganlari (xarajat, qarz, kassa) faqat so'mda keladi, shuning
  *   uchun USD rejimida ham so'mda ko'rsatiladi — kurs bo'yicha taxminiy
  *   konvertatsiya qilinmaydi.
  */
@@ -42,13 +40,6 @@ function buildStatCards(
 ): StatCardConfig[] {
 	const isUsd = currency === 'USD'
 	const pick = (uzs?: number, usd?: number) => (isUsd ? usd : uzs) ?? 0
-
-	const sales = pick(stats?.totalSalePrices, stats?.totalSalePricesUsd)
-	const costPrices = pick(stats?.totalCostPrices, stats?.totalCostPricesUsd)
-
-	const expenses = stats?.totalExpenses ?? 0
-	const netProfit =
-		(stats?.totalSalePrices ?? 0) - (stats?.totalCostPrices ?? 0) - expenses
 
 	return [
 		{
@@ -62,7 +53,7 @@ function buildStatCards(
 		{
 			id: 'sales',
 			title: 'Jami savdo',
-			value: sales,
+			value: pick(stats?.totalSalePrices, stats?.totalSalePricesUsd),
 			currency,
 			icon: ShoppingBag,
 			tone: 'purple',
@@ -70,7 +61,7 @@ function buildStatCards(
 		{
 			id: 'cost-prices',
 			title: 'Tannarx',
-			value: costPrices,
+			value: pick(stats?.totalCostPrices, stats?.totalCostPricesUsd),
 			currency,
 			icon: Package,
 			tone: 'blue',
@@ -78,26 +69,10 @@ function buildStatCards(
 		{
 			id: 'expenses',
 			title: 'Jami xarajatlar',
-			value: expenses,
+			value: stats?.totalExpenses ?? 0,
 			currency: 'UZS',
 			icon: Banknote,
 			tone: 'red',
-		},
-		{
-			id: 'net-profit',
-			title: 'Sof foyda',
-			value: netProfit,
-			currency: 'UZS',
-			icon: PiggyBank,
-			tone: 'green',
-		},
-		{
-			id: 'payments',
-			title: "Jami to'lovlar",
-			value: stats?.totalPayments ?? 0,
-			currency: 'UZS',
-			icon: CreditCard,
-			tone: 'purple',
 		},
 		{
 			id: 'debts',
