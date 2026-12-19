@@ -18,6 +18,7 @@ export interface InventoryMovement {
 	type: string
 	quantity: number
 	cost_price: number | null
+	sale_price?: number | null
 	import_id: string | null
 	order_id: string | null
 	note: string | null
