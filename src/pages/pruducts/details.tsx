@@ -195,18 +195,19 @@ export default function ProductDetailsPage() {
 						<Button variant='outline' size='sm' onClick={() => movementsQuery.refetch()} className='mt-3'><RefreshCw /> Qayta urinish</Button>
 					</div>
 				) : movements.length ? (
-					<Table className='min-w-[900px]'>
+					<Table className='min-w-[1020px]'>
 						<TableHeader>
 							<TableRow className='bg-muted/30 hover:bg-muted/30'>
 								<TableHead className='px-5'>Sana</TableHead>
 								<TableHead>Turi</TableHead>
 								<TableHead className='text-right'>Miqdor</TableHead>
 								<TableHead className='text-right'>Tannarx</TableHead>
+								<TableHead className='text-right'>Sotuv narxi</TableHead>
 								<TableHead>Manba</TableHead>
 								<TableHead className='pr-5'>Izoh</TableHead>
 							</TableRow>
 						</TableHeader>
-						<TableBody>{movements.map(movement => <MovementRow key={movement.id} movement={movement} />)}</TableBody>
+						<TableBody>{movements.map(movement => <MovementRow key={movement.id} movement={movement} fallbackSalePrice={product.sale_price} />)}</TableBody>
 					</Table>
 				) : (
 					<div className='flex min-h-44 flex-col items-center justify-center px-5 text-center'>
@@ -238,11 +239,13 @@ function InfoCell({ icon: Icon, label, value }: { icon: LucideIcon; label: strin
 	)
 }
 
-function MovementRow({ movement }: { movement: InventoryMovement }) {
+function MovementRow({ movement, fallbackSalePrice }: { movement: InventoryMovement; fallbackSalePrice: number }) {
 	const presentation = movementPresentation(movement.type)
 	const absoluteQuantity = Math.abs(movement.quantity)
 	const quantity = presentation.incoming === true ? `+${absoluteQuantity}` : presentation.incoming === false ? `−${absoluteQuantity}` : String(movement.quantity)
 	const note = movement.note || movement.import?.note || movement.order?.note || '—'
+	// Backend harakatga sotuv narxini yuborsa o‘shani, aks holda mahsulotning joriy sotuv narxini ko‘rsatamiz.
+	const salePrice = movement.sale_price ?? fallbackSalePrice
 	const MovementIcon = presentation.incoming === false ? ArrowUpFromLine : presentation.incoming === true ? ArrowDownToLine : RefreshCw
 
 	return (
@@ -251,6 +254,7 @@ function MovementRow({ movement }: { movement: InventoryMovement }) {
 			<TableCell><Badge variant='outline' className={presentation.className}><MovementIcon />{presentation.label}</Badge></TableCell>
 			<TableCell className={`text-right font-medium tabular-nums ${presentation.incoming === false ? 'text-rose-600' : presentation.incoming === true ? 'text-emerald-600' : ''}`}>{quantity}</TableCell>
 			<TableCell className='text-right tabular-nums'>{movement.cost_price === null ? '—' : formatPrice(movement.cost_price)}</TableCell>
+			<TableCell className='text-right tabular-nums'>{salePrice === null || salePrice === undefined ? '—' : formatPrice(salePrice)}</TableCell>
 			<TableCell>{movement.import_id ? <Link to={`/dashboard/imports/${movement.import_id}`} className='font-medium text-[#536BE8] hover:underline'>Kirim #{movement.import_id}</Link> : movement.order_id ? `Buyurtma #${movement.order?.order_number ?? movement.order_id}` : 'Qo‘lda o‘zgartirish'}</TableCell>
 			<TableCell className='max-w-[280px] truncate pr-5 text-muted-foreground' title={note}>{note}</TableCell>
 		</TableRow>
