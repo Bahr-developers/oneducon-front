@@ -43,7 +43,7 @@ export default function OrderProducts() {
 	const [isActive, setIsActive] = useState<boolean>(false)
 
 	const [openCheck, setOpenCheck] = useState(false)
-	const [showReceiptAfterSave, setShowReceiptAfterSave] = useState(true)
+	const [showReceiptAfterSave, setShowReceiptAfterSave] = useState(false)
 	const [receiptData, setReceiptData] = useState<{
 		order: ReceiptOrder
 		client: client | null
