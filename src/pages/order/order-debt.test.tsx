@@ -64,6 +64,7 @@ it('saves a credit sale without a return date and opens the store receipt', asyn
 	fireEvent.change(screen.getByPlaceholderText('Mijozni qidiring...'), { target: { value: 'Test' } })
 	fireEvent.click(await screen.findByText('Test mijoz'))
 	expect(save).toBeEnabled()
+	fireEvent.click(screen.getByRole('checkbox', { name: 'Chek chiqarish' }))
 	fireEvent.click(save)
 
 	await waitFor(() => expect(customAxios.post).toHaveBeenCalledWith('orders', expect.objectContaining({
