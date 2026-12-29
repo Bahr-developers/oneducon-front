@@ -2,6 +2,9 @@
 import { render, screen, waitFor } from '@testing-library/react'
 
 import * as customerApi from '@/utils/customer'
+import paginationReducer from '@/store/paginationSlice'
+import { configureStore } from '@reduxjs/toolkit'
+import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import Customers from '.'
@@ -34,10 +37,13 @@ describe('Customers component simple test', () => {
 			total: 2,
 		})
 
+		const store = configureStore({ reducer: { pagination: paginationReducer } })
 		render(
-			<MemoryRouter>
-				<Customers />
-			</MemoryRouter>,
+			<Provider store={store}>
+				<MemoryRouter>
+					<Customers />
+				</MemoryRouter>
+			</Provider>,
 			{ wrapper: createWrapper() },
 		)
 
